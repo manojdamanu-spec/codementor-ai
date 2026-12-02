@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeMentor AI</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2330;
+    --border: #2a3342;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --accent: #4f8cff;
+    --accent-2: #8a5cff;
+    --user: linear-gradient(135deg, #4f8cff, #8a5cff);
+    --code-bg: #0a0e14;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(79,140,255,.15), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(138,92,255,.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    display: flex; justify-content: center;
+  }
+  .app {
+    width: 100%; max-width: 880px; height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column; padding: 16px;
+  }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 4px 4px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; background: var(--user);
+    display: grid; place-items: center; font-weight: 700; font-size: 15px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    box-shadow: 0 6px 20px rgba(79,140,255,.35);
+  }
+  .brand h1 { font-size: 18px; letter-spacing: .2px; }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  #clearBtn {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px;
+    transition: .15s;
+  }
+  #clearBtn:hover { color: var(--text); border-color: var(--accent); }
+
+  .modes {
+    display: flex; gap: 6px; padding: 5px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px;
+  }
+  .mode {
+    flex: 1; background: transparent; border: 0; color: var(--muted);
+    padding: 10px 8px; border-radius: 10px; cursor: pointer; font-size: 14px;
+    font-weight: 500; transition: .15s;
+  }
+  .mode:hover { color: var(--text); }
+  .mode.active { background: var(--user); color: #fff; box-shadow: 0 4px 14px rgba(79,140,255,.3); }
+
+  #chat {
+    flex: 1; overflow-y: auto; padding: 18px 6px; display: flex; flex-direction: column; gap: 16px;
+    scroll-behavior: smooth;
+  }
+  #chat::-webkit-scrollbar { width: 8px; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+
+  .welcome { margin: auto; text-align: center; max-width: 460px; color: var(--muted); }
+  .welcome h2 { color: var(--text); font-size: 22px; margin-bottom: 8px; }
+  .welcome p { font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; transition: .15s;
+  }
+  .chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+  .row { display: flex; gap: 10px; animation: pop .25s ease; }
+  .row.user { justify-content: flex-end; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center;
+    background: var(--panel-2); border: 1px solid var(--border); font-size: 13px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--accent);
+  }
+  .bubble {
+    max-width: 85%; padding: 12px 15px; border-radius: 16px; line-height: 1.6; font-size: 14.5px;
+    word-wrap: break-word; overflow-wrap: anywhere;
+  }
+  .row.user .bubble { background: var(--user); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .row.bot .bubble { background: var(--panel); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .row.error .bubble { background: rgba(255,90,90,.08); border: 1px solid rgba(255,90,90,.45); color: #ffb4b4; }
+
+  .bubble p { margin-bottom: 10px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul, .bubble ol { margin: 6px 0 10px 22px; }
+  .bubble li { margin-bottom: 4px; }
+  .bubble h1, .bubble h2, .bubble h3 { margin: 12px 0 6px; font-size: 16px; }
+  .bubble code {
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+    background: rgba(110,118,129,.25); padding: 2px 6px; border-radius: 6px;
+  }
+  .codeblock { margin: 10px 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+  .codehead {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; background: var(--panel-2); font-size: 12px; color: var(--muted);
+  }
+  .copy {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 3px 9px; border-radius: 7px; cursor: pointer; font-size: 12px;
+  }
+  .copy:hover { color: var(--text); border-color: var(--accent); }
+  .codeblock pre { padding: 12px 14px; overflow-x: auto; }
+  .codeblock pre code { background: none; padding: 0; font-size: 13px; line-height: 1.55; color: #d6e2f0; }
+
+  .typing { display: flex; gap: 5px; padding: 4px 2px; }
+  .typing span {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+    animation: bounce 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+  .composer {
+    display: flex; gap: 10px; align-items: flex-end; padding: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    transition: border-color .15s;
+  }
+  .composer:focus-within { border-color: var(--accent); }
+  textarea {
+    flex: 1; resize: none; background: transparent; border: 0; outline: 0; color: var(--text);
+    font: inherit; font-size: 14.5px; line-height: 1.5; max-height: 160px; padding: 6px 4px;
+  }
+  textarea::placeholder { color: var(--muted); }
+  #sendBtn {
+    background: var(--user); color: #fff; border: 0; width: 42px; height: 42px; border-radius: 12px;
+    cursor: pointer; font-size: 18px; transition: .15s; flex-shrink: 0;
+  }
+  #sendBtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79,140,255,.4); }
+  #sendBtn:disabled { opacity: .45; cursor: not-allowed; }
+  .hint { text-align: center; font-size: 11.5px; color: var(--muted); padding-top: 8px; }
+
+  @media (max-width: 560px) {
+    .app { padding: 10px; }
+    .bubble { max-width: 92%; }
+    .brand p { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">&lt;/&gt;</div>
+      <div>
+        <h1>CodeMentor AI</h1>
+        <p>Interview prep, debugging and learning in one place</p>
+      </div>
+    </div>
+    <button id="clearBtn" title="Start a new conversation">New chat</button>
+  </header>
+
+  <div class="modes" id="modes">
+    <button class="mode active" data-mode="interview">Mock Interview</button>
+    <button class="mode" data-mode="debug">Debug Code</button>
+    <button class="mode" data-mode="explain">Explain Concept</button>
+  </div>
+
+  <div id="chat"></div>
+
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Type your message..."></textarea>
+    <button id="sendBtn" title="Send">&#10148;</button>
+  </div>
+  <div class="hint">Enter to send &middot; Shift+Enter for a new line</div>
+</div>
+
+<script>
+const MODES = {
+  interview: {
+    title: "Ready for a mock interview?",
+    text: "Tell me a topic or difficulty and I'll ask you one question at a time.",
+    chips: ["Easy array question", "Medium question on linked lists", "Hard dynamic programming problem"],
+    placeholder: "e.g. Give me a medium question on trees"
+  },
+  debug: {
+    title: "Paste your buggy code",
+    text: "Share the code or the error message and I'll find the root cause and fix it.",
+    chips: ["IndexError: list index out of range", "My recursion never stops", "Why is my loop slow?"],
+    placeholder: "Paste your code or error here..."
+  },
+  explain: {
+    title: "What do you want to learn?",
+    text: "I'll explain it with an everyday analogy, a short example and its complexity.",
+    chips: ["Explain binary search", "What is recursion?", "How does a hash map work?"],
+    placeholder: "e.g. Explain Dijkstra's algorithm"
+  }
+};
+
+const chatEl = document.getElementById("chat");
+const inputEl = document.getElementById("input");
+const sendBtn = document.getElementById("sendBtn");
+let mode = "interview";
+let history = [];   // [{role: "user" | "model", text: "..."}]
+let busy = false;
+
+/* ---------- tiny safe markdown renderer ---------- */
+function esc(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+}
+function renderMarkdown(src) {
+  const parts = src.split(/```/);
+  let html = "";
+  parts.forEach((part, i) => {
+    if (i % 2 === 1) {
+      const nl = part.indexOf("\n");
+      const lang = nl > -1 ? part.slice(0, nl).trim() : "";
+      const code = nl > -1 ? part.slice(nl + 1) : part;
+      html += `<div class="codeblock"><div class="codehead"><span>${esc(lang || "code")}</span>` +
+              `<button class="copy">Copy</button></div><pre><code>${esc(code.replace(/\n$/, ""))}</code></pre></div>`;
+      return;
+    }
+    const lines = part.split("\n");
+    let list = null, para = [];
+    const flushPara = () => { if (para.length) { html += "<p>" + para.join("<br>") + "</p>"; para = []; } };
+    const flushList = () => { if (list) { html += `<${list.t}>` + list.items.map(x => `<li>${x}</li>`).join("") + `</${list.t}>`; list = null; } };
+    lines.forEach(line => {
+      let m;
+      if ((m = line.match(/^\s*[-*]\s+(.*)/))) {
+        flushPara(); if (!list || list.t !== "ul") { flushList(); list = { t: "ul", items: [] }; }
+        list.items.push(inline(m[1]));
+      } else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) {
+        flushPara(); if (!list || list.t !== "ol") { flushList(); list = { t: "ol", items: [] }; }
+        list.items.push(inline(m[1]));
+      } else if ((m = line.match(/^(#{1,3})\s+(.*)/))) {
+        flushPara(); flushList(); html += `<h3>${inline(m[2])}</h3>`;
+      } else if (line.trim() === "") {
+        flushPara(); flushList();
+      } else {
+        flushList(); para.push(inline(line));
+      }
+    });
+    flushPara(); flushList();
+  });
+  return html;
+}
+
+/* ---------- UI helpers ---------- */
+function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
+
+function addRow(kind, content, isHtml) {
+  const row = document.createElement("div");
+  row.className = "row " + kind;
+  if (kind !== "user") {
+    const av = document.createElement("div");
+    av.className = "avatar"; av.textContent = kind === "error" ? "!" : "AI";
+    row.appendChild(av);
+  }
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  if (isHtml) bubble.innerHTML = content; else bubble.textContent = content;
+  row.appendChild(bubble);
+  chatEl.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+function showWelcome() {
+  const m = MODES[mode];
+  chatEl.innerHTML = "";
+  const w = document.createElement("div");
+  w.className = "welcome";
+  w.innerHTML = `<h2>${m.title}</h2><p>${m.text}</p><div class="chips"></div>`;
+  m.chips.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = c;
+    b.onclick = () => { inputEl.value = c; send(); };
+    w.querySelector(".chips").appendChild(b);
+  });
+  chatEl.appendChild(w);
+  inputEl.placeholder = m.placeholder;
+}
+
+function resetChat() {
+  history = [];
+  showWelcome();
+}
+
+function autoGrow() {
+  inputEl.style.height = "auto";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+}
+
+/* ---------- sending ---------- */
+async function send() {
+  const text = inputEl.value.trim();
+  if (!text || busy) return;
+
+  if (history.length === 0) chatEl.innerHTML = "";
+  addRow("user", text);
+  history.push({ role: "user", text });
+  inputEl.value = ""; autoGrow();
+
+  busy = true; sendBtn.disabled = true;
+  const typing = addRow("bot", '<div class="typing"><span></span><span></span><span></span></div>', true);
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ history, mode })
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    typing.remove();
+
+    if (!res.ok || data.error || !data.reply) {
+      history.pop(); // let the user retry the same message
+      addRow("error", data.error || ("Server error (" + res.status + "). Check the terminal running Flask."));
+    } else {
+      history.push({ role: "model", text: data.reply });
+      addRow("bot", renderMarkdown(data.reply), true);
+    }
+  } catch (err) {
+    typing.remove();
+    history.pop();
+    addRow("error", "Could not reach the server. Is Flask still running? (" + err.message + ")");
+  } finally {
+    busy = false; sendBtn.disabled = false; inputEl.focus();
+  }
+}
+
+/* ---------- events ---------- */
+sendBtn.addEventListener("click", send);
+inputEl.addEventListener("input", autoGrow);
+inputEl.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+document.getElementById("clearBtn").addEventListener("click", resetChat);
+document.getElementById("modes").addEventListener("click", e => {
+  const b = e.target.closest(".mode");
+  if (!b) return;
+  document.querySelectorAll(".mode").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  mode = b.dataset.mode;
+  resetChat();
+});
+chatEl.addEventListener("click", e => {
+  const btn = e.target.closest(".copy");
+  if (!btn) return;
+  const code = btn.closest(".codeblock").querySelector("code").textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = "Copied";
+    setTimeout(() => (btn.textContent = "Copy"), 1500);
+  });
+});
+
+showWelcome();
+inputEl.focus();
+</script>
+</body>
+</html>
